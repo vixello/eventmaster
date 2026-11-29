@@ -39,12 +39,15 @@ public class Organizer {
     @Column(nullable = false)
     private String address;
 
+    @Column(name = "keycloak_organization_id", unique = true)
+    private String keycloakOrganizationId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrganizerStatus status;
 
     @OneToMany(mappedBy = "organizer")
-    private List<User> users = new ArrayList<>();
+    private List<OrganizerMembership> memberships = new ArrayList<>();
 
     @OneToMany(mappedBy = "organizer")
     private List<Event> organizedEvents = new ArrayList<>();
