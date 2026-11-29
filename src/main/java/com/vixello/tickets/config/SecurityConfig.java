@@ -84,27 +84,29 @@ public class SecurityConfig {
         return authorities -> {
             Set<GrantedAuthority> mapped = new HashSet<>(authorities);
 
-            for(GrantedAuthority authority : authorities){
-                if(authority instanceof OidcUserAuthority oidcUserAuthority){
-                    Map<String, Object> realmAccess = oidcUserAuthority.getIdToken()
-                            .getClaim("realm_access");
+            for (GrantedAuthority authority : authorities) {
+                if (authority instanceof OidcUserAuthority oidcAuthority) {
+                    Map<String, Object> realmAccess =
+                            oidcAuthority.getIdToken().getClaim("realm_access");
 
-                    if(realmAccess != null && realmAccess.containsKey("roles")){
+                    if (realmAccess != null) {
                         Object rolesObject = realmAccess.get("roles");
 
-                        if(rolesObject instanceof Collection<?> roles){
-                            Set<GrantedAuthority> roleAuthorities = roles.stream()
+                        if (rolesObject instanceof Collection<?> roles) {
+                            roles.stream()
                                     .filter(String.class::isInstance)
                                     .map(String.class::cast)
-                                    .filter(role -> role.startsWith("ROLE_"))
+                                    .filter(role -> Set.of(
+                                            "ROLE_ATTENDEE",
+                                            "ROLE_PLATFORM_ADMIN"
+                                    ).contains(role))
                                     .map(SimpleGrantedAuthority::new)
-                                    .collect(Collectors.toSet());
-
-                            mapped.addAll(roleAuthorities);
+                                    .forEach(mapped::add);
                         }
                     }
                 }
             }
+
             return mapped;
         };
     }
