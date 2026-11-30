@@ -3,6 +3,8 @@ package com.vixello.tickets.repositories;
 import com.vixello.tickets.domain.entities.MembershipStatus;
 import com.vixello.tickets.domain.entities.OrganizerMembership;
 import com.vixello.tickets.domain.entities.OrganizerRole;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;
@@ -15,5 +17,5 @@ public interface OrganizerMembershipRepository extends JpaRepository<OrganizerMe
         UUID userId, UUID organizerId, MembershipStatus status, Collection<OrganizerRole> roles
     );
 
-    List<OrganizerMembership> findAllByUser_IdAndStatus(UUID userId, MembershipStatus status);
+    Page<OrganizerMembership> findAllByUser_IdAndStatus(UUID userId, MembershipStatus status, Pageable pageable);
 }
