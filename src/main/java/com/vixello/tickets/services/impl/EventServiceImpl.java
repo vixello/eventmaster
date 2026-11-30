@@ -3,16 +3,10 @@ package com.vixello.tickets.services.impl;
 import com.vixello.tickets.domain.CreateEventRequest;
 import com.vixello.tickets.domain.UpdateEventRequest;
 import com.vixello.tickets.domain.UpdateTicketTypeRequest;
-import com.vixello.tickets.domain.entities.Event;
-import com.vixello.tickets.domain.entities.EventStatusEnum;
-import com.vixello.tickets.domain.entities.TicketType;
-import com.vixello.tickets.domain.entities.User;
-import com.vixello.tickets.exceptions.EventNotFoundException;
-import com.vixello.tickets.exceptions.EventUpdateException;
-import com.vixello.tickets.exceptions.TicketTypeNotFoundException;
-import com.vixello.tickets.exceptions.UserNotFoundException;
+import com.vixello.tickets.domain.entities.*;
+import com.vixello.tickets.exceptions.*;
 import com.vixello.tickets.repositories.EventRepository;
-import com.vixello.tickets.repositories.UserRepository;
+import com.vixello.tickets.repositories.OrganizerRepository;
 import com.vixello.tickets.services.EventService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -28,15 +22,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EventServiceImpl implements EventService {
 
-    private final UserRepository userRepository;
     private final EventRepository eventRepository;
+    private final OrganizerRepository organizerRepository;
 
     @Override
     @Transactional
     public Event createEvent(UUID organizerId, CreateEventRequest eventRequest) {
-        User organizer = userRepository.findById(organizerId).orElseThrow(() ->
-                new UserNotFoundException(String.format("User with ID '%s' not found", organizerId)));
-
+        Organizer organizer = organizerRepository.findById(organizerId)
+                .orElseThrow(() -> new OrganizerNotFoundException(
+                String.format("Organizer with ID '%s' not found", organizerId)
+        ));
         Event eventToCreate = new Event();
 
         List<TicketType> ticketTypes = eventRequest.getTicketTypes().stream().map(ticketType ->
@@ -65,9 +60,11 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public Page<Event> listEventForOrganizer(UUID organizerId, Pageable pageable){
-        User organizer = userRepository.findById(organizerId).orElseThrow(() ->
-                new UserNotFoundException(String.format("User with ID '%s' not found", organizerId)));
-
+        if (!organizerRepository.existsById(organizerId)) {
+            throw new OrganizerNotFoundException(
+                    String.format("Organizer with ID '%s' not found", organizerId)
+            );
+        }
         return eventRepository.findByOrganizerId(organizerId, pageable);
     }
 
