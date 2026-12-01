@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @RestController
-@RequestMapping(path = "/api/v1/events")
+@RequestMapping("/api/v1/organizers/{organizerId}/events")
 @RequiredArgsConstructor
 public class EventController {
     private final EventMapper eventMapper;
@@ -46,7 +46,7 @@ public class EventController {
         organizerAccessService.requireRole(userId, organizerId, Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR));
         CreateEventRequest createEventRequest = eventMapper.fromDto(createEventRequestDto);
 
-        Event createdEvent = eventService.createEvent(userId, createEventRequest);
+        Event createdEvent = eventService.createEvent(organizerId, createEventRequest);
         CreateEventResponseDto createdEventResponseDto = eventMapper.toDto(createdEvent);
         return new ResponseEntity<>(createdEventResponseDto, HttpStatus.CREATED);
     }
@@ -59,7 +59,7 @@ public class EventController {
             ) throws AccessDeniedException {
         UUID userId = userService.getLocalUserId(oidcUser);
 
-        organizerAccessService.requireMembership(userId, organizerId);
+        organizerAccessService.requireMembership(organizerId, organizerId);
 
         Page<Event> events = eventService.listEventForOrganizer(organizerId, pageable);
         return ResponseEntity.ok(events.map(eventMapper::toListEventResponseDto));
@@ -75,7 +75,7 @@ public class EventController {
 
         organizerAccessService.requireRole(userId, organizerId, Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR));
 
-        return eventService.getEventByOrganizer(userId, eventId)
+        return eventService.getEventByOrganizer(organizerId, eventId)
                 .map(eventMapper::toGetEventDetailsResponseDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -92,18 +92,28 @@ public class EventController {
         organizerAccessService.requireRole(userId, organizerId, Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR));
 
         UpdateEventRequest updateEventRequest = eventMapper.fromDto(updateEventRequestDto);
-        Event updatedEvent = eventService.updateEventForOrganizer(userId, eventId, updateEventRequest);
+        Event updatedEvent = eventService.updateEventForOrganizer(organizerId, eventId, updateEventRequest);
 
         UpdateEventResponseDto updateEventResponseDto = eventMapper.toUpdateEventResponseDto(updatedEvent);
 
         return ResponseEntity.ok(updateEventResponseDto);
     }
 
-    @DeleteMapping(path = "/{eventId}")
-    public ResponseEntity<Void> deleteEvent(@AuthenticationPrincipal OidcUser  oidcUser, @PathVariable UUID eventId){
+    @DeleteMapping("/{eventId}")
+    public ResponseEntity<Void> deleteEvent(
+            @AuthenticationPrincipal OidcUser oidcUser,
+            @PathVariable UUID organizerId,
+            @PathVariable UUID eventId) throws AccessDeniedException {
+
         UUID userId = userService.getLocalUserId(oidcUser);
 
-        eventService.deleteEventForOrganizer(userId, eventId);
+        organizerAccessService.requireRole(
+                userId, organizerId,
+                Set.of(OrganizerRole.ADMIN)
+        );
+
+        eventService.deleteEventForOrganizer(organizerId, eventId);
+
         return ResponseEntity.noContent().build();
     }
 }
