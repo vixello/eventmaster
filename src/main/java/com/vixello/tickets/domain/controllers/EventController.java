@@ -56,10 +56,10 @@ public class EventController {
             @AuthenticationPrincipal OidcUser oidcUser,
             @PathVariable UUID organizerId,
             Pageable pageable
-            ) throws AccessDeniedException {
+            ) {
         UUID userId = userService.getLocalUserId(oidcUser);
 
-        organizerAccessService.requireMembership(organizerId, organizerId);
+        organizerAccessService.requireMembership(userId, organizerId);
 
         Page<Event> events = eventService.listEventForOrganizer(organizerId, pageable);
         return ResponseEntity.ok(events.map(eventMapper::toListEventResponseDto));
