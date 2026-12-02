@@ -1,9 +1,12 @@
 package com.vixello.tickets;
 
 import com.vixello.tickets.domain.CreateEventRequest;
+import com.vixello.tickets.domain.CreateTicketTypeRequest;
 import com.vixello.tickets.domain.dtos.CreateEventRequestDto;
+import com.vixello.tickets.domain.dtos.CreateEventResponseDto;
 import com.vixello.tickets.domain.dtos.CreateTicketTypeRequestDto;
 import com.vixello.tickets.domain.entities.*;
+import com.vixello.tickets.domain.mappers.EventMapper;
 import com.vixello.tickets.services.EventService;
 import com.vixello.tickets.services.OrganizerAccessService;
 import com.vixello.tickets.services.UserService;
@@ -30,6 +33,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -42,6 +46,9 @@ public class EventControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private EventMapper eventMapper;
 
     @MockitoBean
     private EventService eventService;
@@ -58,46 +65,45 @@ public class EventControllerTest {
         UUID userId = UUID.randomUUID();
         UUID organizerId = UUID.randomUUID();
 
-        CreateEventRequestDto createRequest = new CreateEventRequestDto();
-        createRequest.setName("Test Event");
-        createRequest.setVenue("Warsaw Stadium");
         LocalDateTime start = LocalDateTime.of(2027, 6, 15, 18, 0);
         LocalDateTime end = LocalDateTime.of(2027, 6, 15, 22, 0);
+        LocalDateTime saleStart = LocalDateTime.of(2027, 6, 1, 12, 0);
+        LocalDateTime saleEnd = start.minusHours(1);
 
-        createRequest.setStart(start);
-        createRequest.setEnd(end);
-        createRequest.setSaleEnd(LocalDateTime.now());
-        createRequest.setSaleEnd(start.minusHours(1));
-        createRequest.setStatus(EventStatusEnum.PUBLISHED);
-        CreateTicketTypeRequestDto ticketType = new CreateTicketTypeRequestDto();
-        ticketType.setName("Standard");
-        ticketType.setPrice(new Double("50.00"));
-        ticketType.setTotalAvailable(100);
+        CreateTicketTypeRequestDto ticketTypeDto = new CreateTicketTypeRequestDto();
+        ticketTypeDto.setName("Standard");
+        ticketTypeDto.setPrice(50.00);
+        ticketTypeDto.setTotalAvailable(100);
 
-        createRequest.setTicketTypes(List.of(ticketType));
+        CreateEventRequestDto requestDto = new CreateEventRequestDto();
+        requestDto.setName("Test Event");
+        requestDto.setVenue("Warsaw Stadium");
+        requestDto.setStart(start);
+        requestDto.setEnd(end);
+        requestDto.setSaleStart(saleStart);
+        requestDto.setSaleEnd(saleEnd);
+        requestDto.setStatus(EventStatusEnum.PUBLISHED);
+        requestDto.setTicketTypes(List.of(ticketTypeDto));
 
-        String requestBody = objectMapper.writeValueAsString(createRequest);
+        String requestBody = objectMapper.writeValueAsString(requestDto);
 
-        when(userService.getLocalUserId(any()))
-                .thenReturn(userId);
-
-        // Mock EventService response
+        CreateEventRequest createRequest = eventMapper.fromDto(requestDto);
+        UUID eventId = UUID.randomUUID();
 
         Event createdEvent = new Event();
-        createdEvent.setId(UUID.randomUUID());
+        createdEvent.setId(eventId);
         createdEvent.setName("Test Event");
         createdEvent.setVenue("Warsaw Stadium");
         createdEvent.setStart(start);
         createdEvent.setEnd(end);
-        createdEvent.setSaleStart(LocalDateTime.now());
-        createdEvent.setSaleEnd(start.minusHours(1));
+        createdEvent.setSaleStart(saleStart);
+        createdEvent.setSaleEnd(saleEnd);
         createdEvent.setStatus(EventStatusEnum.PUBLISHED);
 
-        when(eventService.createEvent(
-                eq(organizerId),
-                any(CreateEventRequest.class)
-        )).thenReturn(createdEvent);
+        CreateEventResponseDto responseDto = eventMapper.toDto(createdEvent);
 
+        when(userService.getLocalUserId(any())).thenReturn(userId);
+        when(eventService.createEvent(eq(organizerId), eq(createRequest))).thenReturn(createdEvent);
         mockMvc.perform(post(
                 "/api/v1/organizers/{organizerId}/events",
                 organizerId
@@ -115,16 +121,23 @@ public class EventControllerTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(eventId.toString()))
+                .andExpect(jsonPath("$.name").value("Test Event"))
+                .andExpect(jsonPath("$.venue").value("Warsaw Stadium"));
 
         // Assert - verify interactions
-
         verify(userService).getLocalUserId(any());
 
         verify(organizerAccessService).requireRole(
                 eq(userId),
                 eq(organizerId),
                 eq(Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR))
+        );
+
+        verify(eventService).createEvent(
+                eq(organizerId),
+                eq(createRequest)
         );
     }
 }
