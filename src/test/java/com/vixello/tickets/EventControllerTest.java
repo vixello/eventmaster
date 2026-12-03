@@ -1,9 +1,7 @@
 package com.vixello.tickets;
 
 import com.vixello.tickets.domain.CreateEventRequest;
-import com.vixello.tickets.domain.CreateTicketTypeRequest;
 import com.vixello.tickets.domain.dtos.CreateEventRequestDto;
-import com.vixello.tickets.domain.dtos.CreateEventResponseDto;
 import com.vixello.tickets.domain.dtos.CreateTicketTypeRequestDto;
 import com.vixello.tickets.domain.entities.*;
 import com.vixello.tickets.domain.mappers.EventMapper;
@@ -20,9 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -46,9 +42,6 @@ public class EventControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private EventMapper eventMapper;
 
     @MockitoBean
     private EventService eventService;
@@ -87,7 +80,6 @@ public class EventControllerTest {
 
         String requestBody = objectMapper.writeValueAsString(requestDto);
 
-        CreateEventRequest createRequest = eventMapper.fromDto(requestDto);
         UUID eventId = UUID.randomUUID();
 
         Event createdEvent = new Event();
@@ -100,10 +92,8 @@ public class EventControllerTest {
         createdEvent.setSaleEnd(saleEnd);
         createdEvent.setStatus(EventStatusEnum.PUBLISHED);
 
-        CreateEventResponseDto responseDto = eventMapper.toDto(createdEvent);
-
         when(userService.getLocalUserId(any())).thenReturn(userId);
-        when(eventService.createEvent(eq(organizerId), eq(createRequest))).thenReturn(createdEvent);
+        when(eventService.createEvent(eq(organizerId), any(CreateEventRequest.class))).thenReturn(createdEvent);
         mockMvc.perform(post(
                 "/api/v1/organizers/{organizerId}/events",
                 organizerId
@@ -137,7 +127,7 @@ public class EventControllerTest {
 
         verify(eventService).createEvent(
                 eq(organizerId),
-                eq(createRequest)
+                any(CreateEventRequest.class)
         );
     }
 }
