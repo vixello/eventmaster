@@ -73,7 +73,7 @@ public class EventController {
             ) throws AccessDeniedException {
         UUID userId = userService.getLocalUserId(oidcUser);
 
-        organizerAccessService.requireRole(userId, organizerId, Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR));
+        organizerAccessService.requireMembership(userId, organizerId);
 
         return eventService.getEventByOrganizer(organizerId, eventId)
                 .map(eventMapper::toGetEventDetailsResponseDto)
