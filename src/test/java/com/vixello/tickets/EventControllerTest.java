@@ -20,6 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -128,6 +130,69 @@ public class EventControllerTest {
         verify(eventService).createEvent(
                 eq(organizerId),
                 any(CreateEventRequest.class)
+        );
+    }
+
+    @Test
+    void shouldGetEventWhenUserIsInOrganization() throws Exception{
+        UUID userId = UUID.randomUUID();
+        UUID organizerId = UUID.randomUUID();
+
+        LocalDateTime start = LocalDateTime.of(2027, 6, 15, 18, 0);
+        LocalDateTime end = LocalDateTime.of(2027, 6, 15, 22, 0);
+        LocalDateTime saleStart = LocalDateTime.of(2027, 6, 1, 12, 0);
+        LocalDateTime saleEnd = start.minusHours(1);
+        UUID eventId = UUID.randomUUID();
+
+        when(userService.getLocalUserId(any())).thenReturn(userId);
+
+        Event createdEvent = new Event();
+        createdEvent.setId(eventId);
+        createdEvent.setName("Test Event");
+        createdEvent.setVenue("Warsaw Stadium");
+        createdEvent.setStart(start);
+        createdEvent.setEnd(end);
+        createdEvent.setSaleStart(saleStart);
+        createdEvent.setSaleEnd(saleEnd);
+        createdEvent.setStatus(EventStatusEnum.PUBLISHED);
+
+        when(eventService.getEventByOrganizer(
+                eq(organizerId),
+                eq(eventId)
+        )).thenReturn(Optional.of(createdEvent));
+
+        mockMvc.perform(get(
+                        "/api/v1/organizers/{organizerId}/events/{eventId}",
+                        organizerId,
+                        eventId
+                )
+                        .with(oidcLogin()
+                                .idToken(token -> token
+                                        .claim("sub", UUID.randomUUID().toString())
+                                        .claim("email", "test@example.com")
+                                        .claim("name", "Test User")
+                                        .claim("preferred_username", "testuser")
+                                        .claim("given_name", "Test")
+                                        .claim("family_name", "User")
+                                )
+                        )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(eventId.toString()))
+                .andExpect(jsonPath("$.name").value("Test Event"))
+                .andExpect(jsonPath("$.venue").value("Warsaw Stadium"));
+
+        verify(userService).getLocalUserId(any());
+
+        verify(organizerAccessService).requireMembership(
+                eq(userId),
+                eq(organizerId)
+        );
+        verify(eventService).getEventByOrganizer(
+                eq(organizerId),
+                eq(eventId)
         );
     }
 }
