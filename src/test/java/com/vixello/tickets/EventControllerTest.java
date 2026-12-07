@@ -1,14 +1,17 @@
 package com.vixello.tickets;
 
 import com.vixello.tickets.domain.CreateEventRequest;
+import com.vixello.tickets.domain.UpdateEventRequest;
 import com.vixello.tickets.domain.dtos.CreateEventRequestDto;
 import com.vixello.tickets.domain.dtos.CreateTicketTypeRequestDto;
+import com.vixello.tickets.domain.dtos.UpdateEventRequestDto;
+import com.vixello.tickets.domain.dtos.UpdateTicketTypeRequestDto;
 import com.vixello.tickets.domain.entities.*;
-import com.vixello.tickets.domain.mappers.EventMapper;
 import com.vixello.tickets.services.EventService;
 import com.vixello.tickets.services.OrganizerAccessService;
 import com.vixello.tickets.services.UserService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -24,13 +27,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -194,5 +198,96 @@ public class EventControllerTest {
                 eq(organizerId),
                 eq(eventId)
         );
+    }
+
+    @Test
+    void shouldUpdateEventAndUserIsEditorOrAdmin() throws Exception{
+        UUID userId = UUID.randomUUID();
+        UUID organizerId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+
+
+        LocalDateTime start = LocalDateTime.of(2027, 12, 16, 18, 0);
+        LocalDateTime end = LocalDateTime.of(2027, 12, 16, 22, 0);
+        LocalDateTime saleStart = LocalDateTime.of(2027, 10, 10, 12, 0);
+        LocalDateTime saleEnd = start.minusHours(1);
+
+        UpdateTicketTypeRequestDto ticketTypeDto = new UpdateTicketTypeRequestDto();
+        ticketTypeDto.setId(UUID.randomUUID());
+        ticketTypeDto.setName("Standard");
+        ticketTypeDto.setPrice(50.00);
+        ticketTypeDto.setTotalAvailable(100);
+
+        UpdateEventRequestDto requestDto = new UpdateEventRequestDto();
+        requestDto.setId(eventId);
+        requestDto.setName("Test Event Updated");
+        requestDto.setVenue("New Warsaw Stadium");
+        requestDto.setStart(start);
+        requestDto.setEnd(end);
+        requestDto.setSaleStart(saleStart);
+        requestDto.setSaleEnd(saleEnd);
+        requestDto.setStatus(EventStatusEnum.PUBLISHED);
+        requestDto.setTicketTypes(List.of(ticketTypeDto));
+
+        String requestBody = objectMapper.writeValueAsString(requestDto);
+
+        Event updatedEvent = new Event();
+        updatedEvent.setId(eventId);
+        updatedEvent.setName("Test Event Updated");
+        updatedEvent.setVenue("New Warsaw Stadium");
+        updatedEvent.setStart(start);
+        updatedEvent.setEnd(end);
+        updatedEvent.setSaleStart(saleStart);
+        updatedEvent.setSaleEnd(saleEnd);
+        updatedEvent.setStatus(EventStatusEnum.PUBLISHED);
+
+        when(userService.getLocalUserId(any())).thenReturn(userId);
+
+        when(eventService.updateEventForOrganizer(
+                eq(organizerId),
+                eq(eventId),
+                any(UpdateEventRequest.class)
+        )).thenReturn(updatedEvent);
+
+        mockMvc.perform(put(
+                "/api/v1/organizers/{organizerId}/events/{eventId}",
+                organizerId,
+                eventId
+                )
+                .with(oidcLogin()
+                        .idToken(token -> token
+                                .claim("sub", UUID.randomUUID().toString())
+                                .claim("email", "test@example.com")
+                                .claim("name", "Test User")
+                                .claim("preferred_username", "testuser")
+                                .claim("given_name", "Test")
+                                .claim("family_name", "User")
+                                )
+                        )
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(eventId.toString()))
+                .andExpect(jsonPath("$.name").value("Test Event Updated"))
+                .andExpect(jsonPath("$.venue").value("New Warsaw Stadium"));
+
+        verify(userService).getLocalUserId(any());
+        verify(organizerAccessService).requireRole(
+                userId, organizerId,
+                Set.of(OrganizerRole.ADMIN, OrganizerRole.EDITOR)
+        );
+
+        ArgumentCaptor<UpdateEventRequest> captor = ArgumentCaptor.forClass(UpdateEventRequest.class);
+
+        verify(eventService).updateEventForOrganizer(
+                eq(organizerId),
+                eq(eventId),
+                captor.capture()
+        );
+
+        assertEquals("Test Event Updated", captor.getValue().getName());
+        assertEquals("New Warsaw Stadium", captor.getValue().getVenue());
     }
 }
