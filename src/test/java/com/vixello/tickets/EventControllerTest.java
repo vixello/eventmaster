@@ -29,8 +29,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -267,7 +266,6 @@ public class EventControllerTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
-                .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(eventId.toString()))
                 .andExpect(jsonPath("$.name").value("Test Event Updated"))
@@ -289,5 +287,48 @@ public class EventControllerTest {
 
         assertEquals("Test Event Updated", captor.getValue().getName());
         assertEquals("New Warsaw Stadium", captor.getValue().getVenue());
+    }
+
+    @Test
+    void shouldDeleteEventIfUserIsAdmin() throws Exception{
+        UUID userId = UUID.randomUUID();
+        UUID organizerId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+
+        when(userService.getLocalUserId(any())).thenReturn(userId);
+        doNothing().when(eventService).deleteEventForOrganizer(
+                eq(organizerId),
+                eq(eventId)
+        );
+
+        mockMvc.perform(delete(
+                    "/api/v1/organizers/{organizerId}/events/{eventId}",
+                    organizerId,
+                    eventId
+                )
+                .with(oidcLogin().idToken(token ->
+                        token
+                            .claim("sub", UUID.randomUUID().toString())
+                            .claim("email", "test@example.com")
+                            .claim("name", "Test User")
+                            .claim("preferred_username", "testuser")
+                            .claim("given_name", "Test")
+                            .claim("family_name", "User")
+                ))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+            )
+                .andExpect(status().isNoContent());
+
+        verify(userService).getLocalUserId(any());
+        verify(organizerAccessService).requireRole(
+                userId,
+                organizerId,
+                Set.of(OrganizerRole.ADMIN)
+        );
+        verify(eventService).deleteEventForOrganizer(
+                eq(organizerId),
+                eq(eventId)
+        );
     }
 }
