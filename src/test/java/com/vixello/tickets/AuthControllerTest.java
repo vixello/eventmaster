@@ -28,5 +28,12 @@ public class AuthControllerTest {
                 .andExpect(jsonPath("$.username").value("jan@kowalski.com"))
                 .andExpect(jsonPath("$.roles[0]").value("ROLE_ATTENDEE"));
     }
+
+    @Test
+    void shouldReturn401WhenUnauthenticated() throws Exception{
+        mockMvc.perform(get(
+                "/api/v1/auth/current-user"
+        )).andExpect(status().isUnauthorized());
+    }
 }
 
