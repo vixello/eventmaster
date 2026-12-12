@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -85,7 +86,7 @@ public class TicketControllerTest {
                             .claim("given_name", "Test")
                             .claim("family_name", "User")
                             )
-                    )
+                        )
                     .param("page", "0")
                     .param("size", "10")
                 )
@@ -107,5 +108,40 @@ public class TicketControllerTest {
         verify(userService).getLocalUserId(any());
     }
 
+    @Test
+    public void shouldReturnTicketForUser() throws Exception{
+        UUID userId = UUID.randomUUID();
+        UUID ticketId = UUID.randomUUID();
+
+        Ticket ticket1 = new Ticket();
+        ticket1.setId(ticketId);
+        ticket1.setStatus(TicketStatusEnum.PURCHASED);
+
+        when(userService.getLocalUserId(any()))
+                .thenReturn(userId);
+
+        when(ticketService.getTicketForUser(eq(ticketId), eq(userId)))
+                .thenReturn(Optional.of(ticket1));
+
+        mockMvc.perform(get(
+                "/api/v1/tickets/{ticketId}",
+                ticketId
+                ).with(oidcLogin().idToken(token -> token
+                                .claim("sub", UUID.randomUUID())
+                                .claim("email", "test@example.com")
+                                .claim("name", "Test User")
+                                .claim("preferred_username", "testuser")
+                                .claim("given_name", "Test")
+                                .claim("family_name", "User")
+                        )
+                )
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ticketId.toString()))
+                .andExpect(jsonPath("$.status").value(ticket1.getStatus().toString()));
+
+        verify(userService).getLocalUserId(any());
+        verify(ticketService).getTicketForUser(eq(ticketId), eq(userId));
+    }
 }
 
