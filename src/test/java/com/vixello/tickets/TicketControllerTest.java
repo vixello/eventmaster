@@ -6,6 +6,7 @@ import com.vixello.tickets.domain.dtos.ListTicketTypeEventDetailsResponseDto;
 import com.vixello.tickets.domain.entities.EventStatusEnum;
 import com.vixello.tickets.domain.entities.Ticket;
 import com.vixello.tickets.domain.entities.TicketStatusEnum;
+import com.vixello.tickets.services.QrCodeService;
 import com.vixello.tickets.services.TicketService;
 import com.vixello.tickets.services.UserService;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,8 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -48,13 +51,12 @@ public class TicketControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private QrCodeService qrCodeService;
 
     @Test
     void shouldReturnListOfTicketsForUser() throws Exception{
         UUID userId = UUID.randomUUID();
-
-        LocalDateTime start = LocalDateTime.of(2027, 6, 15, 18, 0);
-        LocalDateTime end = LocalDateTime.of(2027, 6, 15, 22, 0);
 
         Ticket ticket1 = new Ticket();
         ticket1.setId(UUID.randomUUID());
@@ -143,5 +145,42 @@ public class TicketControllerTest {
         verify(userService).getLocalUserId(any());
         verify(ticketService).getTicketForUser(eq(ticketId), eq(userId));
     }
+
+    @Test
+    public void  shouldReturnTicketQrCodeForUser() throws Exception{
+        UUID userId = UUID.randomUUID();
+        UUID ticketId = UUID.randomUUID();
+
+        byte[] qrCodeImageForUserAndTicket = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        );
+
+        when(userService.getLocalUserId(any(OidcUser.class)))
+                .thenReturn(userId);
+
+        when(qrCodeService.getQrCodeImageForUserAndTicket(userId, ticketId))
+                .thenReturn(qrCodeImageForUserAndTicket);
+
+        mockMvc.perform(get(
+                "/api/v1/tickets/{ticketId}/qr-codes",
+                ticketId
+                ).with(oidcLogin().idToken(token -> token
+                        .claim("sub", UUID.randomUUID())
+                        .claim("email", "test@example.com")
+                        .claim("name", "Test User")
+                        .claim("preferred_username", "testuser")
+                        .claim("given_name", "Test")
+                        .claim("family_name", "User")
+                    )
+                )
+        )
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(qrCodeImageForUserAndTicket))
+                .andExpect(header().string(HttpHeaders.CONTENT_LENGTH,
+                        String.valueOf(qrCodeImageForUserAndTicket.length)));
+
+        verify(userService).getLocalUserId(any(OidcUser.class));
+        verify(qrCodeService).getQrCodeImageForUserAndTicket(userId, ticketId); }
 }
 
