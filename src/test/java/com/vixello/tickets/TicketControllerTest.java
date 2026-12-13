@@ -111,7 +111,7 @@ public class TicketControllerTest {
 
         verify(ticketService).listTicketsForUser(
                 eq(userId),
-                any(Pageable.class)
+                pageableArgumentCaptor.capture()
         );
 
         assertEquals(0, pageableArgumentCaptor.getValue().getPageNumber());
