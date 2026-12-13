@@ -62,7 +62,8 @@ public class TicketController {
             @AuthenticationPrincipal OidcUser oidcUser,
             @PathVariable UUID ticketId
     ){
-        byte[] qrCodeImageForUserAndTicket = qrCodeService.getQrCodeImageForUserAndTicket(UserUtil.parseUserId(oidcUser), ticketId);
+        UUID userId = userService.getLocalUserId(oidcUser);
+        byte[] qrCodeImageForUserAndTicket = qrCodeService.getQrCodeImageForUserAndTicket(userId, ticketId);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.IMAGE_PNG);
