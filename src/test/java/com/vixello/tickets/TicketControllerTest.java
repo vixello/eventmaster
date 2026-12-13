@@ -10,6 +10,7 @@ import com.vixello.tickets.services.QrCodeService;
 import com.vixello.tickets.services.TicketService;
 import com.vixello.tickets.services.UserService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -102,12 +104,18 @@ public class TicketControllerTest {
                 .andExpect(jsonPath("$.number").value(0))
                 .andExpect(jsonPath("$.size").value(10));
 
+        verify(userService).getLocalUserId(any());
+
+        ArgumentCaptor<Pageable> pageableArgumentCaptor =
+                ArgumentCaptor.forClass(Pageable.class);
+
         verify(ticketService).listTicketsForUser(
                 eq(userId),
                 any(Pageable.class)
         );
 
-        verify(userService).getLocalUserId(any());
+        assertEquals(0, pageableArgumentCaptor.getValue().getPageNumber());
+        assertEquals(10, pageableArgumentCaptor.getValue().getPageSize());
     }
 
     @Test
