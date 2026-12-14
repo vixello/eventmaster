@@ -29,8 +29,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
-                                           UserProvisioningFilter userProvisioningFilter,
-                                           JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception{
+                                           UserProvisioningSuccessHandler userProvisioningSuccessHandler
+                                           ) throws Exception{
         http
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
@@ -53,7 +53,9 @@ public class SecurityConfig {
                 //.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(userInfo -> userInfo
-                                .userAuthoritiesMapper(userAuthoritiesMapper())))
+                                .userAuthoritiesMapper(userAuthoritiesMapper()))
+                        .successHandler(userProvisioningSuccessHandler)
+                )
                 .oauth2Client(Customizer.withDefaults())
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
@@ -66,9 +68,7 @@ public class SecurityConfig {
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**")
                         )
-                )
-                //.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
-                .addFilterAfter(userProvisioningFilter, AnonymousAuthenticationFilter.class);
+                );
 
         return http.build();
     }
