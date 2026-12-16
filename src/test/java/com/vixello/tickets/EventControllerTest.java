@@ -33,7 +33,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,16 +102,7 @@ public class EventControllerTest {
                 "/api/v1/organizers/{organizerId}/events",
                 organizerId
                 )
-                .with(oidcLogin()
-                        .idToken(token -> token
-                                .claim("sub", UUID.randomUUID().toString())
-                                .claim("email", "test@example.com")
-                                .claim("name", "Test User")
-                                .claim("preferred_username", "testuser")
-                                .claim("given_name", "Test")
-                                .claim("family_name", "User")
-                        )
-                )
+                .with(oidcLogin())
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
@@ -169,16 +159,7 @@ public class EventControllerTest {
                         organizerId,
                         eventId
                 )
-                        .with(oidcLogin()
-                                .idToken(token -> token
-                                        .claim("sub", UUID.randomUUID().toString())
-                                        .claim("email", "test@example.com")
-                                        .claim("name", "Test User")
-                                        .claim("preferred_username", "testuser")
-                                        .claim("given_name", "Test")
-                                        .claim("family_name", "User")
-                                )
-                        )
+                        .with(oidcLogin())
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         )
@@ -253,16 +234,7 @@ public class EventControllerTest {
                 organizerId,
                 eventId
                 )
-                .with(oidcLogin()
-                        .idToken(token -> token
-                                .claim("sub", UUID.randomUUID().toString())
-                                .claim("email", "test@example.com")
-                                .claim("name", "Test User")
-                                .claim("preferred_username", "testuser")
-                                .claim("given_name", "Test")
-                                .claim("family_name", "User")
-                                )
-                        )
+                .with(oidcLogin())
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
@@ -306,15 +278,7 @@ public class EventControllerTest {
                     organizerId,
                     eventId
                 )
-                .with(oidcLogin().idToken(token ->
-                        token
-                            .claim("sub", UUID.randomUUID().toString())
-                            .claim("email", "test@example.com")
-                            .claim("name", "Test User")
-                            .claim("preferred_username", "testuser")
-                            .claim("given_name", "Test")
-                            .claim("family_name", "User")
-                ))
+                .with(oidcLogin())
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
             )
