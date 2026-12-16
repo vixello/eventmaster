@@ -1,8 +1,9 @@
 
-package com.vixello.tickets.services.impl;
+package com.vixello.tickets;
 
 import com.vixello.tickets.domain.entities.User;
 import com.vixello.tickets.repositories.UserRepository;
+import com.vixello.tickets.services.impl.UserProvisioningServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
