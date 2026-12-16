@@ -82,15 +82,7 @@ public class TicketControllerTest {
 
         mockMvc.perform(get(
                 "/api/v1/tickets"
-                        ).with(oidcLogin().idToken(token -> token
-                            .claim("sub", UUID.randomUUID())
-                            .claim("email", "test@example.com")
-                            .claim("name", "Test User")
-                            .claim("preferred_username", "testuser")
-                            .claim("given_name", "Test")
-                            .claim("family_name", "User")
-                            )
-                        )
+                        ).with(oidcLogin())
                     .param("page", "0")
                     .param("size", "10")
                 )
@@ -136,15 +128,7 @@ public class TicketControllerTest {
         mockMvc.perform(get(
                 "/api/v1/tickets/{ticketId}",
                 ticketId
-                ).with(oidcLogin().idToken(token -> token
-                                .claim("sub", UUID.randomUUID())
-                                .claim("email", "test@example.com")
-                                .claim("name", "Test User")
-                                .claim("preferred_username", "testuser")
-                                .claim("given_name", "Test")
-                                .claim("family_name", "User")
-                        )
-                )
+                ).with(oidcLogin())
         )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ticketId.toString()))
@@ -172,15 +156,7 @@ public class TicketControllerTest {
         mockMvc.perform(get(
                 "/api/v1/tickets/{ticketId}/qr-codes",
                 ticketId
-                ).with(oidcLogin().idToken(token -> token
-                        .claim("sub", UUID.randomUUID())
-                        .claim("email", "test@example.com")
-                        .claim("name", "Test User")
-                        .claim("preferred_username", "testuser")
-                        .claim("given_name", "Test")
-                        .claim("family_name", "User")
-                    )
-                )
+                ).with(oidcLogin())
         )
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
