@@ -89,7 +89,7 @@ public class EventServiceImpTest {
         assertSame(expectedEvents, result);
 
         verify(organizerRepository).existsById(organizerId);
-        verify(eventRepository).findByOrganizerId(organizerId, any(Pageable.class));
+        verify(eventRepository).findByOrganizerId(organizerId, pageable);
 
         verifyNoMoreInteractions(eventRepository, organizerRepository);
     }
