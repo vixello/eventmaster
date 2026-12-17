@@ -12,7 +12,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +43,7 @@ public class EventServiceImpTest {
 
         CreateEventRequest eventRequest = new CreateEventRequest();
         eventRequest.setName("Test Create Event");
+        eventRequest.setTicketTypes(List.of());
 
         Organizer organizer = new Organizer();
         organizer.setId(organizerId);
@@ -61,6 +67,30 @@ public class EventServiceImpTest {
         assertSame(organizer, captor.getValue().getOrganizer());
 
         verify(organizerRepository).findById(organizerId);
+        verifyNoMoreInteractions(eventRepository, organizerRepository);
+    }
+
+    @Test
+    public void shouldListEventsForExistingOrganizer(){
+        UUID organizerId = UUID.randomUUID();
+        Organizer organizer = new Organizer();
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Event> expectedEvents = new PageImpl<Event>(List.of());
+
+        when(organizerRepository.existsById(organizerId))
+                .thenReturn(true);
+
+
+        when(eventRepository.findByOrganizerId(organizerId, pageable))
+                .thenReturn(expectedEvents);
+
+        Page<Event> result = eventService.listEventForOrganizer(organizerId, pageable);
+        assertSame(expectedEvents, result);
+
+        verify(organizerRepository).existsById(organizerId);
+        verify(eventRepository).findByOrganizerId(organizerId, any(Pageable.class));
+
         verifyNoMoreInteractions(eventRepository, organizerRepository);
     }
 }
