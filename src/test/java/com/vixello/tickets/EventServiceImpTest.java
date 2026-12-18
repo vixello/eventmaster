@@ -2,6 +2,7 @@ package com.vixello.tickets;
 
 import com.vixello.tickets.domain.CreateEventRequest;
 import com.vixello.tickets.domain.entities.Event;
+import com.vixello.tickets.domain.entities.EventStatusEnum;
 import com.vixello.tickets.domain.entities.Organizer;
 import com.vixello.tickets.repositories.EventRepository;
 import com.vixello.tickets.repositories.OrganizerRepository;
@@ -108,5 +109,26 @@ public class EventServiceImpTest {
         verify(eventRepository).delete(event);
 
         verifyNoMoreInteractions(eventRepository, organizerRepository);
+    }
+
+    @Test
+    public void shouldListPublishedEvents(){
+        Pageable pageable = PageRequest.of(0,10);
+
+        Event publishedEvent = new Event();
+        publishedEvent.setStatus(EventStatusEnum.PUBLISHED);
+
+        Page<Event> expectedEvents = new PageImpl<>(List.of(publishedEvent));
+
+        when(eventRepository.findByStatus(EventStatusEnum.PUBLISHED, pageable))
+                .thenReturn(expectedEvents);
+
+        Page<Event> result = eventService.listPublishedEvents(pageable);
+
+        assertSame(expectedEvents, result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(EventStatusEnum.PUBLISHED, result.getContent().getFirst().getStatus());
+        verify(eventRepository).findByStatus(EventStatusEnum.PUBLISHED, pageable);
+        verifyNoMoreInteractions(eventRepository);
     }
 }
