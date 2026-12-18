@@ -73,7 +73,6 @@ public class EventServiceImpTest {
     @Test
     public void shouldListEventsForExistingOrganizer(){
         UUID organizerId = UUID.randomUUID();
-        Organizer organizer = new Organizer();
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Event> expectedEvents = new PageImpl<Event>(List.of());
@@ -90,6 +89,23 @@ public class EventServiceImpTest {
 
         verify(organizerRepository).existsById(organizerId);
         verify(eventRepository).findByOrganizerId(organizerId, pageable);
+
+        verifyNoMoreInteractions(eventRepository, organizerRepository);
+    }
+
+    @Test
+    public void shouldDeleteEventForExistingOrganizer(){
+        UUID organizerId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        Event event = new Event();
+
+        when(eventRepository.findByIdAndOrganizerId(eventId, organizerId))
+                .thenReturn(Optional.of(event));
+
+        eventService.deleteEventForOrganizer(organizerId, eventId);
+
+        verify(eventRepository).findByIdAndOrganizerId(eventId, organizerId);
+        verify(eventRepository).delete(event);
 
         verifyNoMoreInteractions(eventRepository, organizerRepository);
     }
