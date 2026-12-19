@@ -147,4 +147,44 @@ public class EventServiceImpTest {
         verify(eventRepository).findByIdAndStatus(eventId, EventStatusEnum.PUBLISHED);
         verifyNoMoreInteractions(eventRepository);
     }
+
+    @Test
+    public void shouldReturnEventsBySearchTerm() {
+        UUID eventId = UUID.randomUUID();
+
+        Event event = new Event();
+        event.setId(eventId);
+        event.setStatus(EventStatusEnum.PUBLISHED);
+
+        String searchTerm = "concert";
+        String dateFrom = "2026-01-01";
+        String dateTo = "2026-12-31";
+
+        Pageable pageable = PageRequest.of(0,10);
+        Page<Event> expectedEvents = new PageImpl<>(List.of(event));
+
+        when(eventRepository.searchEvents(
+                searchTerm,
+                dateFrom,
+                dateTo,
+                pageable
+        )).thenReturn(expectedEvents);
+
+        Page<Event> result = eventService.searchPublishedEvents(
+                searchTerm,
+                dateFrom,
+                dateTo,
+                pageable
+        );
+
+        assertSame(result, expectedEvents);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(eventId, result.getContent().getFirst().getId());
+        verify(eventRepository).searchEvents(
+                searchTerm,
+                dateFrom,
+                dateTo,
+                pageable
+        );
+    }
 }
