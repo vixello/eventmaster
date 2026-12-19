@@ -1,6 +1,7 @@
 package com.vixello.tickets;
 
 import com.vixello.tickets.domain.CreateEventRequest;
+import com.vixello.tickets.domain.UpdateEventRequest;
 import com.vixello.tickets.domain.entities.Event;
 import com.vixello.tickets.domain.entities.EventStatusEnum;
 import com.vixello.tickets.domain.entities.Organizer;
@@ -108,6 +109,39 @@ public class EventServiceImpTest {
         verify(eventRepository).delete(event);
 
         verifyNoMoreInteractions(eventRepository, organizerRepository);
+    }
+
+    @Test
+    public void shouldUpdateEventForOrganizer(){
+        UUID eventId = UUID.randomUUID();
+        UUID organizerId = UUID.randomUUID();
+
+        UpdateEventRequest request = new UpdateEventRequest();
+        request.setId(eventId);
+        request.setName("Updated event");
+        request.setVenue("Warsaw");
+
+        Event existingEvent = new Event();
+        existingEvent.setId(eventId);
+        existingEvent.setName("Old event");
+        existingEvent.setVenue("Krakow");
+
+        when(eventRepository.findByIdAndOrganizerId(eventId, organizerId))
+                .thenReturn(Optional.of(existingEvent));
+
+        when(eventRepository.save(any(Event.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Event result = eventService.updateEventForOrganizer(organizerId, eventId, request);
+
+        assertSame(result, existingEvent);
+
+        assertEquals("Updated event", result.getName());
+        assertEquals("Warsaw", result.getVenue());
+
+        verify(eventRepository).findByIdAndOrganizerId(eventId, organizerId);
+        verify(eventRepository).save(existingEvent);
+        verifyNoMoreInteractions(eventRepository);
     }
 
     @Test
