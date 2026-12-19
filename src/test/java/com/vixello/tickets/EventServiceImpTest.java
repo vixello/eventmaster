@@ -22,8 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -129,6 +128,23 @@ public class EventServiceImpTest {
         assertEquals(1, result.getTotalElements());
         assertEquals(EventStatusEnum.PUBLISHED, result.getContent().getFirst().getStatus());
         verify(eventRepository).findByStatus(EventStatusEnum.PUBLISHED, pageable);
+        verifyNoMoreInteractions(eventRepository);
+    }
+
+    @Test
+    public void shouldReturnPublishedEvent(){
+        UUID eventId = UUID.randomUUID();
+        Event publishedEvent = new Event();
+        publishedEvent.setId(eventId);
+
+        when(eventRepository.findByIdAndStatus(eventId, EventStatusEnum.PUBLISHED))
+                .thenReturn(Optional.of(publishedEvent));
+
+        Optional<Event> result = eventService.getPublishedEvent(eventId);
+
+        assertTrue(result.isPresent());
+        assertSame(result.get(), publishedEvent);
+        verify(eventRepository).findByIdAndStatus(eventId, EventStatusEnum.PUBLISHED);
         verifyNoMoreInteractions(eventRepository);
     }
 }
