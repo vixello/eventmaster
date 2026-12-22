@@ -1,0 +1,8 @@
+package com.vixprojects.tickets.domain.entities;
+
+public enum EventStatusEnum {
+    DRAFT,
+    PUBLISHED,
+    CANCELLED,
+    COMPLETED
+}
