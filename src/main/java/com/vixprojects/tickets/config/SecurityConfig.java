@@ -34,7 +34,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/current-user").authenticated()
                         .requestMatchers("/api/v1/organizers/**").authenticated()
-                        .requestMatchers("/api/v1/ticket-validation/**").authenticated()
+                        .requestMatchers("/api/v1/organizers/*/events/*/ticket-validation").authenticated()
                         .anyRequest().authenticated())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf
