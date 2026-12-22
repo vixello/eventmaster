@@ -55,6 +55,8 @@ public class User {
     )
     private List<Event> attendingEvents = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user")
+    private List<EventStaffAssignment> eventStaffAssignments = new ArrayList<>();
 /*
     @ManyToMany()
     @JoinTable(name = "user_staffing_events",
