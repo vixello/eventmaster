@@ -29,18 +29,12 @@ public class SecurityConfig {
                                            ) throws Exception{
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(
-                                "/oauth2/**",
-                                "/login/**"
-                        ).permitAll()
+                        .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/published-events/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/current-user").authenticated()
-                        .requestMatchers(
-                      "/api/v1/events",
-                                "/api/v1/events/**"
-                        ).hasRole("ORGANIZER")
-                        .requestMatchers("/api/v1/ticket-validation").hasRole("STAFF")
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/current-user").authenticated()
+                        .requestMatchers("/api/v1/organizers/**").authenticated()
+                        .requestMatchers("/api/v1/ticket-validation/**").authenticated()
                         .anyRequest().authenticated())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf
