@@ -67,8 +67,8 @@ public class Event {
     @ManyToMany(mappedBy = "attendingEvents")
     private List<User> attendees = new ArrayList<>();
 
-    @ManyToMany(mappedBy = "staffingEvents")
-    private List<User> staff = new ArrayList<>();
+    @OneToMany(mappedBy = "event")
+    private List<EventStaffAssignment> staffAssignments = new ArrayList<>();
 
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TicketType> ticketTypes = new ArrayList<>();
