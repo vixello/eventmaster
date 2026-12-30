@@ -18,7 +18,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,6 +59,17 @@ public class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/organizers/{organizerId}/events", organizerId)
                         .with(oidcLogin()))
                 .andExpect(status().isOk());
+    }
 
+    @Test
+    void shouldNotAllowUnauthenticatedUserToAccessOrganizerEndpoint() throws Exception {
+        UUID organizerId = UUID.randomUUID();
+
+        mockMvc.perform(get("/api/v1/organizers/{organizerId}/events", organizerId))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(userService);
+        verifyNoInteractions(organizerAccessService);
+        verifyNoInteractions(eventService);
     }
 }
