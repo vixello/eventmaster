@@ -59,6 +59,10 @@ public class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/organizers/{organizerId}/events", organizerId)
                         .with(oidcLogin()))
                 .andExpect(status().isOk());
+
+        verify(userService).getLocalUserId(any(OidcUser.class));
+        verify(organizerAccessService).requireMembership(userId, organizerId);
+        verify(eventService).listEventForOrganizer(eq(organizerId), any(Pageable.class));
     }
 
     @Test
